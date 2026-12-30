@@ -1,0 +1,13 @@
+{
+  "name": "epiroc-boomer-s2",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simulador 3D WebGL (Three.js) do Epiroc Boomer S2 articulado — circuito urbano, tráfego vivo, PBR, Clearcoat, reflexos planares, NeonBloom e suporte mobile.",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.170.0"
+  }
+}
