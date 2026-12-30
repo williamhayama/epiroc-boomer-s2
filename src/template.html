@@ -508,9 +508,9 @@
         bottom: calc(104px + var(--sab));
         right: calc(10px + var(--sar));
       }
-      #minimap-panel { padding: 5px; gap: 3px; }
-      #minimap-title { font-size: 8.5px; gap: 6px; }
-      #minimap-canvas { width: 104px; height: 88px; }
+      #minimap-panel { padding: 5px; gap: 3px; align-items: center; }
+      #minimap-title { font-size: 8.5px; gap: 6px; width: 100%; justify-content: space-between; }
+      #minimap-canvas { width: 112px; height: 90px; }
     }
 
     @media (max-width: 640px) {
@@ -542,7 +542,7 @@
         right: calc(10px + var(--sar));
       }
       #minimap-panel { opacity: 0.92; }
-      #minimap-canvas { width: 92px; height: 76px; }
+      #minimap-canvas { width: 104px; height: 82px; }
 
       .modal-card {
         padding: 18px 16px;
@@ -561,15 +561,22 @@
     }
 
     /* Compact Landscape Phone (short height <= 480px) */
-    @media (max-height: 480px) and (pointer: coarse) {
+    @media (max-height: 480px) {
+      #hud-top-left:not(.drawer-open) #cam-badge { display: none; }
       #hud-top-center {
         top: calc(6px + var(--sat));
         max-width: 38vw;
       }
+      #alert-banner {
+        top: calc(62px + var(--sat));
+        max-width: 44vw;
+        font-size: 10px;
+        padding: 4px 10px;
+      }
       #hud-bottom-right {
         bottom: calc(92px + var(--sab));
       }
-      #minimap-canvas { width: 84px; height: 70px; }
+      #minimap-canvas { width: 96px; height: 74px; }
       #mobile-telemetry-bar {
         bottom: calc(12px + var(--sab));
         padding: 4px 10px;
@@ -3688,7 +3695,12 @@
       document.getElementById('hud').classList.add('active');
       try { window.focus(); container.focus(); } catch (_) {}
       try { sound.init(); } catch (_) {}
-      showAlert('DÊ VOLTAS NO QUARTEIRÃO — [C] PERFIL FOTO • [B] BRAÇOS • [N/L/P]', 'ok', 3.4);
+      showAlert(
+        isMobileDevice
+          ? 'DÊ VOLTAS NO QUARTEIRÃO — USE OS PEDAIS E CAM/BRAÇOS'
+          : 'DÊ VOLTAS NO QUARTEIRÃO — [C] PERFIL FOTO • [B] BRAÇOS • [N/L/P]',
+        'ok', 3.2
+      );
     }
 
     window.addEventListener('keydown', e => {
@@ -3996,18 +4008,26 @@
       const h = state.frontHeading;
       const fwdX = -Math.sin(h), fwdZ = -Math.cos(h);
       const rightX = Math.cos(h), rightZ = -Math.sin(h);
+      const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      const halfHorizTan = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * Math.max(aspect, 0.35);
+      const chaseScale = aspect < 0.9 ? Math.min(1.38, 1.0 / Math.pow(Math.max(aspect, 0.45), 0.38)) : 1.0;
 
       if (state.cameraMode === 0) {
         // 3ª PESSOA (3/4)
-        camPosTarget.set(state.pivotX - fwdX * 11.4 + rightX * 4.2, 5.2, state.pivotZ - fwdZ * 11.4 + rightZ * 4.2);
+        camPosTarget.set(
+          state.pivotX - fwdX * (11.4 * chaseScale) + rightX * (4.2 * chaseScale),
+          5.2 * (aspect < 0.9 ? 1.15 : 1.0),
+          state.pivotZ - fwdZ * (11.4 * chaseScale) + rightZ * (4.2 * chaseScale)
+        );
         camLookTarget.set(state.pivotX + fwdX * 7.5, 1.7, state.pivotZ + fwdZ * 7.5);
       } else if (state.cameraMode === 1) {
-        // PERFIL LATERAL (EXACT REFERENCE PHOTO ANGLE — LEFT 3/4 SIDE!)
-        camPosTarget.set(state.pivotX + fwdX * 3.1 - rightX * 13.4, 2.55, state.pivotZ + fwdZ * 3.1 - rightZ * 13.4);
+        // PERFIL LATERAL (EXACT REFERENCE PHOTO ANGLE — AUTO-FITS FULL 13m BOOMER S2 ON PORTRAIT!)
+        const sideDist = Math.max(13.4, 7.6 / halfHorizTan);
+        camPosTarget.set(state.pivotX + fwdX * 2.8 - rightX * sideDist, 2.55 + (sideDist - 13.4) * 0.08, state.pivotZ + fwdZ * 2.8 - rightZ * sideDist);
         camLookTarget.set(state.pivotX + fwdX * 2.5, 1.75, state.pivotZ + fwdZ * 2.5);
       } else if (state.cameraMode === 2) {
         // FRONTAL
-        camPosTarget.set(state.pivotX + fwdX * 13.2 - rightX * 3.4, 2.9, state.pivotZ + fwdZ * 13.2 - rightZ * 3.4);
+        camPosTarget.set(state.pivotX + fwdX * (13.2 * chaseScale) - rightX * (3.4 * chaseScale), 2.9, state.pivotZ + fwdZ * (13.2 * chaseScale) - rightZ * (3.4 * chaseScale));
         camLookTarget.set(state.pivotX + fwdX * 1.5, 1.6, state.pivotZ + fwdZ * 1.5);
       } else if (state.cameraMode === 3) {
         // CABINE INTERNA (OPEN FOPS OPERATOR SEAT!)
@@ -4017,7 +4037,7 @@
         camLookTarget.set(state.pivotX + fwdX * 16.0, 1.75, state.pivotZ + fwdZ * 16.0);
       } else {
         // AÉREA (TÁTICA)
-        camPosTarget.set(state.pivotX - fwdX * 5.0, 29.0, state.pivotZ - fwdZ * 5.0);
+        camPosTarget.set(state.pivotX - fwdX * 5.0, 29.0 * chaseScale, state.pivotZ - fwdZ * 5.0);
         camLookTarget.set(state.pivotX + fwdX * 4.0, 0.5, state.pivotZ + fwdZ * 4.0);
       }
 
